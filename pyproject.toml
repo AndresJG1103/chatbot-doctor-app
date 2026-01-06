@@ -1,0 +1,51 @@
+[project]
+name = "doctor-app"
+version = "0.1.0"
+description = "API de chat con FastAPI + LangChain + OpenAI"
+authors = [{ name = "Your Name" }]
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+  "fastapi==0.128.0",
+  "uvicorn[standard]==0.32.1",
+  "langchain==1.2.0",
+  "langchain-openai==1.1.6",
+  "openai==2.14.0",
+  "pydantic-settings==2.6.1",
+  "python-dotenv==1.0.1",
+  "boto3==1.35.44",
+  "pypdf==4.3.1",
+  "python-multipart==0.0.21"
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest==8.3.4",
+  "httpx==0.27.2",
+  "ruff==0.6.9",
+  "black==24.10.0"
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+select = ["E", "F", "I", "B", "UP", "ANN", "W"]
+ignore = ["ANN101", "ANN102"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.black]
+line-length = 100
+target-version = ["py310"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]
