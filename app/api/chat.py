@@ -11,9 +11,11 @@ from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field
 
 from app.config import Settings, get_settings
-from app.services.conversation_store import ConversationStore
-from app.services.conversation_meta_store import ConversationMetaStore
-from app.services.document_store import DocumentStore
+from app.services.factories import (
+    create_conversation_meta_store,
+    create_conversation_store,
+    create_document_store,
+)
 
 
 BASE_SYSTEM_PROMPT = (
@@ -108,38 +110,6 @@ def get_model(settings: Settings) -> ChatOpenAI:
     )
 
 
-def get_conversation_store(settings: Settings) -> ConversationStore:
-    return ConversationStore(
-        table_name=settings.dynamodb_table,
-        region_name=settings.dynamodb_region,
-        endpoint_url=settings.dynamodb_endpoint_url,
-        aws_access_key_id=settings.aws_access_key_id,
-        aws_secret_access_key=settings.aws_secret_access_key,
-    )
-
-
-def get_conversation_meta_store(settings: Settings) -> ConversationMetaStore:
-    return ConversationMetaStore(
-        table_name=settings.dynamodb_conversations_meta_table,
-        region_name=settings.dynamodb_region,
-        endpoint_url=settings.dynamodb_endpoint_url,
-        aws_access_key_id=settings.aws_access_key_id,
-        aws_secret_access_key=settings.aws_secret_access_key,
-    )
-
-
-def get_document_store(settings: Settings) -> DocumentStore:
-    return DocumentStore(
-        documents_table=settings.dynamodb_documents_table,
-        bucket=settings.s3_bucket,
-        region_name=settings.dynamodb_region,
-        dynamodb_endpoint_url=settings.dynamodb_endpoint_url,
-        s3_endpoint_url=settings.s3_endpoint_url,
-        aws_access_key_id=settings.aws_access_key_id,
-        aws_secret_access_key=settings.aws_secret_access_key,
-    )
-
-
 def build_prompt_chain(model: ChatOpenAI) -> Runnable:
     prompt = ChatPromptTemplate.from_messages(
         [
@@ -213,12 +183,12 @@ async def chat(
         )
 
     conversation_id = payload.conversation_id
-    store = get_conversation_store(app_settings)
+    store = create_conversation_store()
     history_dicts = await store.load_history(conversation_id)
     history_messages = to_langchain_messages([ChatMessage(**msg) for msg in history_dicts])
 
-    meta_store = get_conversation_meta_store(app_settings)
-    document_store = get_document_store(app_settings)
+    meta_store = create_conversation_meta_store()
+    document_store = create_document_store()
 
     document_id = await meta_store.get_document_id(conversation_id)
     if not document_id:

@@ -3,32 +3,10 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 
 from app.config import Settings, get_settings
-from app.services.conversation_meta_store import ConversationMetaStore
-from app.services.document_store import DocumentStore, generate_conversation_id
+from app.services.aws.document_store import generate_conversation_id
+from app.services.factories import create_conversation_meta_store, create_document_store
 
 router = APIRouter(prefix="/documents", tags=["documents"])
-
-
-def get_document_store(settings: Settings) -> DocumentStore:
-    return DocumentStore(
-        documents_table=settings.dynamodb_documents_table,
-        bucket=settings.s3_bucket,
-        region_name=settings.dynamodb_region,
-        dynamodb_endpoint_url=settings.dynamodb_endpoint_url,
-        s3_endpoint_url=settings.s3_endpoint_url,
-        aws_access_key_id=settings.aws_access_key_id,
-        aws_secret_access_key=settings.aws_secret_access_key,
-    )
-
-
-def get_conversation_meta_store(settings: Settings) -> ConversationMetaStore:
-    return ConversationMetaStore(
-        table_name=settings.dynamodb_conversations_meta_table,
-        region_name=settings.dynamodb_region,
-        endpoint_url=settings.dynamodb_endpoint_url,
-        aws_access_key_id=settings.aws_access_key_id,
-        aws_secret_access_key=settings.aws_secret_access_key,
-    )
 
 
 @router.post("/upload")
@@ -50,8 +28,8 @@ async def upload_pdf(
             detail="El archivo está vacío",
         )
 
-    document_store = get_document_store(settings)
-    meta_store = get_conversation_meta_store(settings)
+    document_store = create_document_store()
+    meta_store = create_conversation_meta_store()
 
     await document_store.ensure_bucket()
     result = await document_store.upload_and_index(file.filename or "document.pdf", content)
