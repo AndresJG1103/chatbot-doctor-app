@@ -57,7 +57,7 @@ app/
 - **Async with sync clients**: All blocking I/O (boto3, pymongo sync ops) is wrapped with `anyio.to_thread.run_sync()` to avoid blocking the event loop; Motor (async MongoDB) is used directly with `await`
 - **Dependency injection**: Use `Depends(get_settings)` for configuration in endpoints; store instances are created inside endpoint functions (not at import time)
 - **Streaming support**: Chat endpoint supports `stream: true` — returns `StreamingResponse` with `media_type="text/plain"`, persists the full turn after streaming completes
-- **System prompt location**: The medical assistant prompt is `BASE_SYSTEM_PROMPT` in `app/api/chat.py` — it enforces educational-only responses without diagnoses; the document text is injected as a human message with `{document_context}`
+- **Chat prompt composition**: `app/api/chat.py` does not inject a fixed system prompt; the chain sends the document text as a human message with `{document_context}`, then the conversation history, then the latest user message
 - **Deduplication**: Documents are identified by SHA-256 hash of content; re-uploading the same PDF reuses the existing record (upsert)
 
 ## Configuration
